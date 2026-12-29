@@ -511,22 +511,25 @@ def autoroute_pcb(
                 # Through-hole pad already stitches Top & Bottom GND pours
                 continue
             gx0, gy0 = gt["gx"], gt["gy"]
-            for dx, dy in ((0, -2), (0, 2), (-2, 0), (2, 0), (-2, -2), (2, 2)):
+            for dx, dy in ((0, -2), (0, 2), (-2, 0), (2, 0)):
+                mgx, mgy = gx0 + dx // 2, gy0 + dy // 2
                 vgx, vgy = gx0 + dx, gy0 + dy
                 if vgx < 2 or vgx >= nx - 2 or vgy < 2 or vgy >= ny - 2:
                     continue
-                if (vgx, vgy) in gnd_via_blocked or (1, vgx, vgy) in static_blocked:
+                if (vgx, vgy) in gnd_via_blocked or (1, vgx, vgy) in static_blocked or (1, mgx, mgy) in static_blocked:
                     continue
                 if (
-                    foreign_conflict_cost(1, vgx, vgy, "GND", 10.0, 6.0, 1.0, True) >= 0
-                    and foreign_conflict_cost(2, vgx, vgy, "GND", 10.0, 6.0, 1.0, True) >= 0
+                    foreign_conflict_cost(1, gx0, gy0, "GND", 6.0, 6.5, 1.0, True) >= 0
+                    and foreign_conflict_cost(1, mgx, mgy, "GND", 6.0, 6.5, 1.0, True) >= 0
+                    and foreign_conflict_cost(1, vgx, vgy, "GND", 10.0, 6.5, 1.0, True) >= 0
+                    and foreign_conflict_cost(2, vgx, vgy, "GND", 10.0, 6.5, 1.0, True) >= 0
                 ):
                     vx, vy = vgx * grid_step_mil, vgy * grid_step_mil
-                    if all(math.hypot(vx - ox, vy - oy) >= 30.0 for ox, oy in placed_gnd_vias):
+                    if all(math.hypot(vx - ox, vy - oy) >= 32.0 for ox, oy in placed_gnd_vias):
                         placed_gnd_vias.append((vx, vy))
                         final_vias.append(RoutedVia("GND", vx, vy, 20.0, 12.0))
-                        final_segments.append(RoutedSegment("GND", 1, round(gt["x"], 2), round(gt["y"], 2), vx, vy, 12.0))
-                        register_net_usage("GND", [[(1, gx0, gy0), (1, vgx, vgy)]], {(vgx, vgy)}, 6.0, 6.0)
+                        final_segments.append(RoutedSegment("GND", 1, gx0 * grid_step_mil, gy0 * grid_step_mil, vx, vy, 10.0))
+                        register_net_usage("GND", [[(1, gx0, gy0), (1, mgx, mgy), (1, vgx, vgy)]], {(vgx, vgy)}, 6.0, 6.5)
                         break
 
     return AutorouteResult(

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "wishcraft-eda": {
+      "command": "python",
+      "args": ["-m", "wishcraft.mcp_server"]
+    }
+  }
+}
