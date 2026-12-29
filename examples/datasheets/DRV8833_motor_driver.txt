@@ -1,0 +1,26 @@
+DRV8833PWPR Dual H-Bridge Motor Driver IC Datasheet Summary
+Manufacturer: Texas Instruments
+Package: TSSOP-16
+Recommended Operating Voltage: 2.7V to 10.8V
+
+Pin Configuration and Functions:
+Pin 1: nSLEEP - Logic high to enable device; internal pulldown; pull up via 10k resistor to logic rail
+Pin 2: AOUT1 - Motor A H-bridge output 1
+Pin 3: AISEN - Motor A H-bridge current sense / ground
+Pin 4: AOUT2 - Motor A H-bridge output 2
+Pin 5: BOUT2 - Motor B H-bridge output 2
+Pin 6: BISEN - Motor B H-bridge current sense / ground
+Pin 7: BOUT1 - Motor B H-bridge output 1
+Pin 8: nFAULT - Open-drain fault indicator output
+Pin 9: BIN1 - Bridge B logic control input 1
+Pin 10: BIN2 - Bridge B logic control input 2
+Pin 11: VCP - Charge pump capacitor terminal
+Pin 12: VM - Motor power supply input, place 100nF and 10uF local decoupling capacitors to GND
+Pin 13: GND - Device ground
+Pin 14: VINT - Internal 3.3V logic regulator bypass capacitor pin
+Pin 15: AIN2 - Bridge A logic control input 2
+Pin 16: AIN1 - Bridge A logic control input 1
+
+Typical Application Notes:
+- Place 100nF ceramic decoupling capacitor close to VM (Pin 12) and GND (Pin 13).
+- Connect AISEN (Pin 3) and BISEN (Pin 6) directly to GND when current limiting is not required.
