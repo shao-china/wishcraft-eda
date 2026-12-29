@@ -104,7 +104,8 @@ def run_erc_check_and_heal(
                 key = (des, pin.number)
                 if key in pin_to_net or key in nc_set:
                     continue
-                if pin.elec_type == "NC" or pin.name.upper() in OPTIONAL_UNCONNECTED_PIN_NAMES:
+                is_optional_usb_data = comp.part.category == "J" and pin.name.upper() in {"DP", "DM"}
+                if pin.elec_type == "NC" or pin.name.upper() in OPTIONAL_UNCONNECTED_PIN_NAMES or is_optional_usb_data:
                     netlist.mark_nc(des, pin.number)
                     nc_set.add(key)
                     msg = f"自动为可选悬空引脚 {des}.{pin.number}({pin.name}) 添加 NC 非连接标记"
