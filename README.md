@@ -41,21 +41,37 @@ wishcraft-eda/
 │   │   ├── schematic_builder.py    # 模块化功能框分区 + Manhattan 正交原理图合成与 SVG 渲染
 │   │   ├── erc_healer.py           # 原理图 ERC 诊断与自愈闭环（联动 eda.sch_Drc.check）
 │   │   ├── pcb_placer.py           # 物理面积可行性预检 + 板边约束与拓扑引力无重叠自动摆件
-│   │   ├── pcb_autorouter.py       # 纯 Python 双层协商拥塞 A* 拆线重布 + 自动过孔 + 双面 GND 铺铜
-│   │   ├── drc_healer.py           # 连续二维几何 DRC 校验器、.epcb2 编译与双层 PCB 矢量 SVG 渲染
+│   │   ├── pcb_autorouter.py       # 自研双层 45° Octilinear 协商拥塞 A* 自动布线 + 平滑去锯齿 + GND 铺铜缝合
+│   │   ├── drc_healer.py           # 8 类全项连续几何 DRC 校验器、.epcb2 编译与高清 PCB SVG 渲染
 │   │   └── mfg_exporter.py         # RS-274X Gerber+Excellon 钻孔包、立创 BOM、贴片 CPL、board_pins.h
+│   ├── skills_engine/              # 8-Skill 解耦执行引擎与 JSON Workflow 编排器
+│   │   ├── base.py                 # SkillResult 与 pipeline/ 中间产物原子存储
+│   │   ├── skills_01_to_04.py      # Skill 01～04 执行器
+│   │   ├── skills_05_to_08.py      # Skill 05～08 执行器（含独立 06-pcb-autoroute 自研布线 Skill）
+│   │   └── registry.py             # Skill 注册表与工作流运行器
 │   ├── eco/
 │   │   └── eco_engine.py           # 位号/布局锁定的真增量 ECO 改版引擎与异常超界自动回滚
 │   ├── llm/
 │   │   └── providers.py            # Claude / GPT / DeepSeek / Gemini / OpenAI 兼容多厂商模型网关
 │   ├── agent/
 │   │   └── orchestrator.py         # 自然语言许愿拆解、引脚真值自纠错与组合式硬件编译器
-│   ├── mcp_server.py               # 标准 stdio JSON-RPC 2.0 MCP Server (10 个原子工具)
+│   ├── mcp_server.py               # 标准 stdio JSON-RPC 2.0 MCP Server (20 个模块化与总控工具)
 │   ├── studio_web.py               # 本地可视化 Web 许愿工作台 (实时原理图/PCB SVG + BOM + ECO)
-│   └── cli.py                      # 统一命令行入口与多模型刷榜基准评测器
-├── skills/
-│   └── wishcraft-hardware-agent/
-│       └── SKILL.md                # 跨平台 Agent Skill (DSH / Claude Code / Codex / Antigravity / 嘉立创)
+│   └── cli.py                      # 统一命令行入口（支持单步 run-skill / run-workflow / wish / benchmark）
+├── skills/                         # 8 个职责单一可独立验证的子 Skill + 1 个总控路由索引 Skill
+│   ├── 01-wish-spec-planner/SKILL.md
+│   ├── 02-chip-grounding-datasheet/SKILL.md
+│   ├── 03-netlist-guardrail/SKILL.md
+│   ├── 04-schematic-erc/SKILL.md
+│   ├── 05-pcb-placement/SKILL.md
+│   ├── 06-pcb-autoroute/SKILL.md   # 核心自研双层 45° Octilinear 自动布线 Skill（零官方自动布线依赖）
+│   ├── 07-pcb-drc-mfg-export/SKILL.md
+│   ├── 08-incremental-eco/SKILL.md
+│   └── wishcraft-hardware-agent/SKILL.md
+├── workflows/                      # 3 套预设可组合 JSON 工作流
+│   ├── 01_full_wish_to_gerber.json
+│   ├── 02_custom_datasheet_to_pcb.json
+│   └── 03_eco_revision_closed_loop.json
 ├── examples/
 │   ├── datasheets/
 │   │   └── DRV8833_motor_driver.txt# 本地陌生芯片 Datasheet 解析测试样本
@@ -63,7 +79,7 @@ wishcraft-eda/
 ├── docs/
 │   ├── PROJECT_PROPOSAL.md         # OSHWHub 赛事报名立项申报书
 │   └── VIDEO_SCRIPT.md             # 参赛功能演示视频分镜脚本
-├── tests/                          # 6 大阶段全覆盖单元测试与契约测试套件
+├── tests/                          # 7 大阶段 21 项全覆盖单元测试与契约测试套件
 ├── ACCEPTANCE.md                   # 量化目标验收表（对标 AI 评审 ≥80% 完成度核验）
 ├── MODEL_RUNS.md                   # 多厂商大模型统一测试集实测运行记录与复现指南
 ├── AGENTS.md                       # 面向 Coding Agent 宿主的快速引导规范
@@ -73,19 +89,30 @@ wishcraft-eda/
 
 ---
 
-## 三、环境要求与快速安装
+## 三、环境要求、安装与 8 个模块化 Skill 逐个独立验证
 
 1. **Python 环境**：Python `3.10+`（已实测验证 Python `3.12.0`，**零第三方 pip 依赖**，克隆仓库即可直接运行）。
-2. **嘉立创EDA专业版桌面客户端**：`v4.1.70` 及以上（已实测本机 `lceda-pro` `v41.2.1-jlc-sa-win-x64.6`；若未在默认路径，可通过环境变量 `LCEDA_PRO_PATH` 指定可执行文件路径）。
+2. **嘉立创EDA专业版桌面客户端**：`v4.1.70` 及以上（已实测本机 `lceda-pro` `v41.2.1-jlc-sa-win-x64.6`）。
 
 ```powershell
 git clone <本仓库公开 GitHub 地址>
 cd wishcraft-eda
 
-# 1. 检测本机 Python 与嘉立创EDA专业版 CLI 环境
+# 1. 检测环境并列出全部 8 个独立可验证的模块化 Skill
 python -m wishcraft.cli check-env
+python -m wishcraft.cli list-skills
 
-# 2. 运行全部 6 阶段单元测试套件
+# 2. 逐个单步运行并独立检验每个 Skill 的中间产物 (pipeline/01_*.json ～ 08_*.json & preview/*.svg)
+python -m wishcraft.cli run-skill 01-wish-spec-planner --project ./step_verify --params "{\"wish\": \"做一块 USB Type-C PD 快充诱骗与电流电压监测小板，支持 12V 诱骗并留 I2C 接口读取 INA226 功率，成本 15 元内，尺寸 46x34mm\"}"
+python -m wishcraft.cli run-skill 02-chip-grounding-datasheet --project ./step_verify
+python -m wishcraft.cli run-skill 03-netlist-guardrail --project ./step_verify
+python -m wishcraft.cli run-skill 04-schematic-erc --project ./step_verify
+python -m wishcraft.cli run-skill 05-pcb-placement --project ./step_verify
+python -m wishcraft.cli run-skill 06-pcb-autoroute --project ./step_verify
+python -m wishcraft.cli run-skill 07-pcb-drc-mfg-export --project ./step_verify
+python -m wishcraft.cli run-skill 08-incremental-eco --project ./step_verify --params "{\"eco_wish\": \"追加电池低电量分压采样排针\"}"
+
+# 3. 运行全部 21 项单元测试套件
 python -m unittest discover -s tests -v
 ```
 

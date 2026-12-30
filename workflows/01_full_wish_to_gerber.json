@@ -1,0 +1,13 @@
+{
+  "name": "01_full_wish_to_gerber",
+  "description": "从一句话自然语言许愿到 45° 双层自动布线 PCB、8 类全项 DRC 核验与 Gerber/BOM/CPL 全套制造包的 7 步标准工作流",
+  "steps": [
+    { "skill_id": "01-wish-spec-planner", "params": {} },
+    { "skill_id": "02-chip-grounding-datasheet", "params": {} },
+    { "skill_id": "03-netlist-guardrail", "params": { "auto_fix_guardrails": true } },
+    { "skill_id": "04-schematic-erc", "params": { "max_erc_rounds": 3 } },
+    { "skill_id": "05-pcb-placement", "params": {} },
+    { "skill_id": "06-pcb-autoroute", "params": { "grid_step_mil": 10.0, "max_ripup_rounds": 10 } },
+    { "skill_id": "07-pcb-drc-mfg-export", "params": { "min_clearance_mil": 5.5 } }
+  ]
+}

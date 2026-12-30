@@ -1,4 +1,9 @@
-"""Unified Command-Line Interface for WishCraft-EDA (`wishcraft` / `python -m wishcraft.cli`)."""
+"""Unified Command-Line Interface for WishCraft-EDA (`wishcraft` / `python -m wishcraft.cli`).
+
+Supports both:
+- Step-by-step individual Skill execution (`list-skills`, `run-skill`, `run-workflow`);
+- High-level commands (`check-env`, `wish`, `eco`, `inspect`, `studio`, `benchmark`, `mcp`).
+"""
 
 from __future__ import annotations
 
@@ -13,6 +18,7 @@ from wishcraft.agent.orchestrator import WishOrchestrator
 from wishcraft.eda.cli_driver import EasyEdaCliDriver
 from wishcraft.eda.eprj3_codec import load_eprj3_project
 from wishcraft.mcp_server import main as mcp_main
+from wishcraft.skills_engine.registry import get_skill, list_all_skills, run_workflow_file
 from wishcraft.studio_web import start_studio_server
 
 STANDARD_BENCHMARK_WISHES: list[dict[str, str]] = [
@@ -92,14 +98,26 @@ def run_multi_vendor_benchmark(vendors: list[str], out_root: Path) -> dict[str, 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="wishcraft",
-        description="WishCraft-EDA：面向嘉立创EDA专业版 (.eprj3 & lceda-pro CLI) 的开放式许愿硬件开发 AI Agent",
+        description="WishCraft-EDA：面向嘉立创EDA专业版 (.eprj3 & lceda-pro CLI) 的 8-Skill 模块化许愿硬件开发 AI Agent",
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
+
+    sub.add_parser("list-skills", help="列出全部 8 个独立可验证的模块化硬件开发 Skill")
+
+    p_rsk = sub.add_parser("run-skill", help="单独执行某一个模块化 Skill (如 01-wish-spec-planner 或 06-pcb-autoroute)")
+    p_rsk.add_argument("skill_id", help="Skill ID 或序号 (01～08)")
+    p_rsk.add_argument("--project", required=True, help="目标工程工作目录路径")
+    p_rsk.add_argument("--params", default="{}", help="JSON 格式的参数对象覆盖")
+
+    p_rwf = sub.add_parser("run-workflow", help="按 JSON 工作流配置顺序编排运行多个 Skill")
+    p_rwf.add_argument("workflow_path", help="Workflow JSON 文件路径")
+    p_rwf.add_argument("--project", required=True, help="目标工程工作目录路径")
+    p_rwf.add_argument("--params", default="{}", help="全局 JSON 参数覆盖")
 
     p_env = sub.add_parser("check-env", help="检测 Python 与本机 lceda-pro CLI 环境及桥接状态")
     p_env.add_argument("--live", action="store_true", help="探测正在运行的嘉立创EDA客户端桥接会话")
 
-    p_wish = sub.add_parser("wish", help="从一句硬件愿望端到端生成 .eprj3 原理图 + 双层 PCB + Gerber/BOM/CPL")
+    p_wish = sub.add_parser("wish", help="从一句硬件愿望端到端生成 .eprj3 原理图 + 双层 45° PCB + Gerber/BOM/CPL")
     p_wish.add_argument("wish_text", help="自然语言硬件产品需求")
     p_wish.add_argument("--out", required=True, help="输出工程目录路径")
     p_wish.add_argument("--name", default="", help="工程名称（可选）")
@@ -128,6 +146,26 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "mcp":
         return mcp_main()
+
+    if args.cmd == "list-skills":
+        print(json.dumps(list_all_skills(), ensure_ascii=False, indent=2))
+        return 0
+
+    if args.cmd == "run-skill":
+        sk = get_skill(args.skill_id)
+        if sk is None:
+            print(json.dumps({"ok": False, "error": f"Unknown skill_id: {args.skill_id}"}, ensure_ascii=False))
+            return 1
+        params_obj = json.loads(args.params)
+        res = sk.run(args.project, params_obj).to_dict()
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0 if res.get("ok") else 1
+
+    if args.cmd == "run-workflow":
+        params_obj = json.loads(args.params)
+        res = run_workflow_file(args.workflow_path, args.project, overrides=params_obj)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0 if res.get("ok") else 1
 
     if args.cmd == "check-env":
         drv = EasyEdaCliDriver()

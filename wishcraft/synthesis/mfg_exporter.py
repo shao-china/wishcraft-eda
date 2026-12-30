@@ -307,7 +307,9 @@ def export_all_manufacturing_deliverables(
         "bom": bom_info,
     }
     state_file = root / "wish_state.json"
-    state_file.write_text(json.dumps(state_payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp_state = root / "wish_state.json.tmp"
+    tmp_state.write_text(json.dumps(state_payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp_state.replace(state_file)
 
     return {
         "gerber_zip": str(gerber_zip_path).replace("\\", "/"),

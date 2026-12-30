@@ -1,0 +1,7 @@
+{
+  "name": "03_eco_revision_closed_loop",
+  "description": "位号与布局锁定的真增量 ECO 改版、快照防护与闭环复验工作流",
+  "steps": [
+    { "skill_id": "08-incremental-eco", "params": {} }
+  ]
+}
